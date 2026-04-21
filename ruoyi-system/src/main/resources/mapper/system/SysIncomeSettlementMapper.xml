@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysIncomeSettlementMapper">
+
+    <resultMap id="IncomeSettlementResult" type="com.ruoyi.system.domain.SysIncomeSettlement">
+        <id     property="settlementId"   column="settlement_id"   />
+        <result property="settlementNo"   column="settlement_no"   />
+        <result property="billType"       column="bill_type"       />
+        <result property="amount"         column="amount"          />
+        <result property="relatedBillId"  column="related_bill_id" />
+        <result property="relatedBillNo"  column="related_bill_no" />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+
+    <sql id="selectIncomeSettlementVo">
+        SELECT settlement_id, settlement_no, bill_type, amount,
+               related_bill_id, related_bill_no,
+               create_by, create_time, update_by, update_time, remark
+          FROM sys_income_settlement
+    </sql>
+
+    <select id="selectIncomeSettlementList" parameterType="com.ruoyi.system.domain.SysIncomeSettlement" resultMap="IncomeSettlementResult">
+        <include refid="selectIncomeSettlementVo"/>
+        <where>
+            <if test="settlementNo != null and settlementNo != ''">
+                AND settlement_no LIKE CONCAT('%', #{settlementNo}, '%')
+            </if>
+            <if test="billType != null and billType != ''">
+                AND bill_type = #{billType}
+            </if>
+            <if test="relatedBillNo != null and relatedBillNo != ''">
+                AND related_bill_no LIKE CONCAT('%', #{relatedBillNo}, '%')
+            </if>
+        </where>
+        ORDER BY create_time DESC, settlement_id DESC
+    </select>
+
+    <select id="selectIncomeSettlementById" parameterType="Long" resultMap="IncomeSettlementResult">
+        <include refid="selectIncomeSettlementVo"/>
+        WHERE settlement_id = #{settlementId}
+    </select>
+
+    <select id="selectMaxSettlementNoByDatePrefix" parameterType="String" resultType="String">
+        SELECT MAX(settlement_no) FROM sys_income_settlement WHERE settlement_no LIKE CONCAT(#{datePrefix}, '%')
+    </select>
+
+    <insert id="insertIncomeSettlement" parameterType="com.ruoyi.system.domain.SysIncomeSettlement" useGeneratedKeys="true" keyProperty="settlementId">
+        INSERT INTO sys_income_settlement (
+            settlement_no, bill_type, amount,
+            related_bill_id, related_bill_no,
+            create_by, create_time,
+            update_by, update_time, remark
+        ) VALUES (
+            #{settlementNo}, #{billType}, #{amount},
+            #{relatedBillId}, #{relatedBillNo},
+            #{createBy}, sysdate(),
+            #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+</mapper>

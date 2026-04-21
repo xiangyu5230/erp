@@ -1,115 +1,239 @@
+<h1 align="center">ERP 管理系统</h1>
+
 <p align="center">
-	<img alt="logo" src="https://oscimg.oschina.net/oscnet/up-d3d0a9303e11d522a06cd263f3079027715.png">
+  <a href="#"><img src="https://img.shields.io/badge/Spring%20Boot-4.x-6db33f?logo=springboot&logoColor=white"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Vue-2.6-4fc08d?logo=vue.js&logoColor=white"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Element%20UI-2.x-409eff"></a>
+  <a href="#"><img src="https://img.shields.io/badge/MyBatis-3.x-b4392c"></a>
+  <a href="#"><img src="https://img.shields.io/badge/MySQL-5.7%2F8.0-4479a1?logo=mysql&logoColor=white"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Redis-5%2B-dc382d?logo=redis&logoColor=white"></a>
+  <a href="#"><img src="https://img.shields.io/badge/JDK-17-f89820?logo=openjdk&logoColor=white"></a>
+  <a href="#"><img src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
-<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">RuoYi v3.9.2</h1>
-<h4 align="center">基于SpringBoot+Vue前后端分离的Java快速开发框架</h4>
+
 <p align="center">
-	<a href="https://gitee.com/y_project/RuoYi-Vue/stargazers"><img src="https://gitee.com/y_project/RuoYi-Vue/badge/star.svg?theme=dark"></a>
-	<a href="https://gitee.com/y_project/RuoYi-Vue"><img src="https://img.shields.io/badge/RuoYi-v3.9.2-brightgreen.svg"></a>
-	<a href="https://gitee.com/y_project/RuoYi-Vue/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
+  一款面向仓储场景的轻量级 ERP 管理平台，覆盖"商品 - 采购 - 库存 - 销售 - 结算"业务闭环，<br>
+  基于 <a href="https://gitee.com/y_project/RuoYi-Vue">RuoYi-Vue</a> 脚手架二次开发。
 </p>
 
-## 平台简介
+---
 
-若依是一套全部开源的快速开发平台，毫无保留给个人及企业免费使用。
+## ✨ 项目简介
 
-* 前端采用Vue、Element UI。
-* 后端采用Spring Boot、Spring Security、Redis & Jwt。
-* 权限认证使用Jwt，支持多终端认证系统。
-* 支持加载动态权限菜单，多方式轻松权限控制。
-* 高效率开发，使用代码生成器可以一键生成前后端代码。
-* 阿里云折扣场：[点我进入](http://aly.ruoyi.vip)，腾讯云秒杀场：[点我进入](http://txy.ruoyi.vip)&nbsp;&nbsp;
+本系统围绕中小型仓储商贸企业日常运营设计，支持多仓库、多角色协同作业。核心业务围绕单据闭环：
+**采购入库 → 审核 → 库存更新 → 结算生成** ，每个节点都有对应角色的权限边界和操作痕迹。
 
-# 版本分支
+主要特性：
 
-RuoYi-Vue 后端项目提供 Spring Boot 2.x / 3.x / 4.x 多版本分支的并行维护。
+- 🔐 **基于 JWT + RBAC 的权限控制**，数据级 `viewAll` 权限隔离发起人
+- 📦 **完整单据闭环**：采购入库/退货、销售出库/退货、库存调拨
+- 🏬 **仓库专员审核机制**：入库/出库/调拨单都由所属仓库的仓库专员审核
+- 💰 **自动结算联动**：审核通过后自动生成应收/应付结算单
+- 📊 **实时库存可用量计算**：入库 − 采退 − 调出 + 调入 − 销售出库
+- 🧾 **统一单据编号规则**：前缀 + `YYYYMMDDHHMMSS` + 4 位顺序号
 
-| 名称              | 说明                      | 地址                                                    |
-| :---------------- | :------------------------ | :------------------------------------------------------ |
-| master 默认分支   | Spring Boot 4.x (JDK 17+) | https://gitee.com/y_project/RuoYi-Vue                   |
-| springboot3 分支  | Spring Boot 3.x (JDK 17+) | https://gitee.com/y_project/RuoYi-Vue/tree/springboot3  |
-| springboot2 分支  | Spring Boot 2.x (JDK 8+)  | https://gitee.com/y_project/RuoYi-Vue/tree/springboot2  |  
+---
 
-RuoYi-Vue 前端项目提供 Vue 2.x / 3.x / JavaScript TypeScript 版本均可混用搭配
+## 🧩 功能模块
 
-| 项目名称      | **RuoYi-Vue** | **RuoYi-Vue3** | **RuoYi-Vue3-TypeScript**   |
-| :---          | :---          | :---           | :---                        |
-| **前端框架**  | Vue 2        | Vue 3          | Vue 3                       |
-| **脚本语言**  | JavaScript   | JavaScript     | TypeScript                  |
-| **构建工具**  | Vue CLI      | Vite           | Vite                        |
-| **UI 组件库** | Element UI   | Element Plus   | Element Plus                |
-| **状态管理**  | Vuex         | Pinia          | Pinia                       |
-| **路由管理**  | Vue Router 3 | Vue Router 4   | Vue Router 4                |
-| **核心特点**  | 1. 技术栈经典稳定<br>2. 社区资料丰富<br>3. 当前维护重心已转移 | 1. 现代前端技术栈<br>2. 开发体验与性能更优<br>3. 官方主推的活跃版本 | 1. 类型加持，减少沟通成本<br>2. 开发时有提示，效率更高<br>3. 多人协作企业级开发项目 |
-| **仓库地址**  | [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) | [RuoYi-Vue3](https://gitcode.com/yangzongzhuan/RuoYi-Vue3) | [RuoYi-Vue3-TypeScript](https://gitcode.com/yangzongzhuan/RuoYi-Vue3/tree/typescript) |
+| 业务域 | 模块 | 主要角色 |
+|:--|:--|:--|
+| **基础资料** | 仓库、商品、商品分类、商品品牌、商品单位、供应商、客户 | 系统管理员 |
+| **采购管理** | 采购入库、采购退货 | 采购主管 / 采购专员 |
+| **库存管理** | 库存分布、库存调拨 | 仓库主管 / 仓库专员 |
+| **销售管理** | 销售出库、销售退货 | 销售主管 / 销售专员 |
+| **审核中心** | 入库审核、出库审核 | 仓库专员 |
+| **结算管理** | 应收结算、应付结算 | 结算主管 |
+| **系统管理** | 用户、角色、菜单、部门、字典、参数、日志、通知 | 系统管理员 / admin |
 
-## 内置功能
+---
 
-1.  用户管理：用户是系统操作者，该功能主要完成系统用户配置。
-2.  部门管理：配置系统组织机构（公司、部门、小组），树结构展现支持数据权限。
-3.  岗位管理：配置系统用户所属担任职务。
-4.  菜单管理：配置系统菜单，操作权限，按钮权限标识等。
-5.  角色管理：角色菜单权限分配、设置角色按机构进行数据范围权限划分。
-6.  字典管理：对系统中经常使用的一些较为固定的数据进行维护。
-7.  参数管理：对系统动态配置常用参数。
-8.  通知公告：系统通知公告信息发布维护。
-9.  操作日志：系统正常操作日志记录和查询；系统异常信息日志记录和查询。
-10. 登录日志：系统登录日志记录查询包含登录异常。
-11. 在线用户：当前系统中活跃用户状态监控。
-12. 定时任务：在线（添加、修改、删除)任务调度包含执行结果日志。
-13. 代码生成：前后端代码的生成（java、html、xml、sql）支持CRUD下载 。
-14. 系统接口：根据业务代码自动生成相关的api接口文档。
-15. 服务监控：监视当前系统CPU、内存、磁盘、堆栈等相关信息。
-16. 缓存监控：对系统的缓存信息查询，命令统计等。
-17. 在线构建器：拖动表单元素生成相应的HTML代码。
-18. 连接池监视：监视当前系统数据库连接池状态，可进行分析SQL找出系统性能瓶颈。
+## 🛠 技术栈
 
-## 在线体验
+**前端**
 
-- admin/admin123  
-- 陆陆续续收到一些打赏，为了更好的体验已用于演示服务器升级。谢谢各位小伙伴。
+- Vue 2.6 + Vue Router 3 + Vuex 3
+- Element UI 2.x
+- Axios（拦截器统一处理鉴权/错误）
+- ECharts、SVG Icon、SCSS
 
-演示地址：http://vue.ruoyi.vip  
-文档地址：http://doc.ruoyi.vip
+**后端**
 
-## 演示图
+- Spring Boot 4.x
+- Spring Security + JWT
+- MyBatis（XML 映射）
+- Druid 连接池
+- Redis（缓存 / 字典 / 会话）
+- Quartz（定时任务）
+- Swagger / OpenAPI
 
-<table>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/cd1f90be5f2684f4560c9519c0f2a232ee8.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/1cbcf0e6f257c7d3a063c0e3f2ff989e4b3.jpg"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-8074972883b5ba0622e13246738ebba237a.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-9f88719cdfca9af2e58b352a20e23d43b12.png"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-39bf2584ec3a529b0d5a3b70d15c9b37646.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-936ec82d1f4872e1bc980927654b6007307.png"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-b2d62ceb95d2dd9b3fbe157bb70d26001e9.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-d67451d308b7a79ad6819723396f7c3d77a.png"/></td>
-    </tr>	 
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/5e8c387724954459291aafd5eb52b456f53.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/644e78da53c2e92a95dfda4f76e6d117c4b.jpg"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-8370a0d02977eebf6dbf854c8450293c937.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-49003ed83f60f633e7153609a53a2b644f7.png"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-d4fe726319ece268d4746602c39cffc0621.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-c195234bbcd30be6927f037a6755e6ab69c.png"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/b6115bc8c31de52951982e509930b20684a.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-5e4daac0bb59612c5038448acbcef235e3a.png"/></td>
-    </tr>
-</table>
+**数据库 & 中间件**
 
+- MySQL 5.7 / 8.0
+- Redis 5+
 
-## 若依前后端分离交流群
+---
 
-QQ群： [![加入QQ群](https://img.shields.io/badge/已满-937441-blue.svg)](https://jq.qq.com/?_wv=1027&k=5bVB1og) [![加入QQ群](https://img.shields.io/badge/已满-887144332-blue.svg)](https://jq.qq.com/?_wv=1027&k=5eiA4DH) [![加入QQ群](https://img.shields.io/badge/已满-180251782-blue.svg)](https://jq.qq.com/?_wv=1027&k=5AxMKlC) [![加入QQ群](https://img.shields.io/badge/已满-104180207-blue.svg)](https://jq.qq.com/?_wv=1027&k=51G72yr) [![加入QQ群](https://img.shields.io/badge/已满-186866453-blue.svg)](https://jq.qq.com/?_wv=1027&k=VvjN2nvu) [![加入QQ群](https://img.shields.io/badge/已满-201396349-blue.svg)](https://jq.qq.com/?_wv=1027&k=5vYAqA05) [![加入QQ群](https://img.shields.io/badge/已满-101456076-blue.svg)](https://jq.qq.com/?_wv=1027&k=kOIINEb5) [![加入QQ群](https://img.shields.io/badge/已满-101539465-blue.svg)](https://jq.qq.com/?_wv=1027&k=UKtX5jhs) [![加入QQ群](https://img.shields.io/badge/已满-264312783-blue.svg)](https://jq.qq.com/?_wv=1027&k=EI9an8lJ) [![加入QQ群](https://img.shields.io/badge/已满-167385320-blue.svg)](https://jq.qq.com/?_wv=1027&k=SWCtLnMz) [![加入QQ群](https://img.shields.io/badge/已满-104748341-blue.svg)](https://jq.qq.com/?_wv=1027&k=96Dkdq0k) [![加入QQ群](https://img.shields.io/badge/已满-160110482-blue.svg)](https://jq.qq.com/?_wv=1027&k=0fsNiYZt) [![加入QQ群](https://img.shields.io/badge/已满-170801498-blue.svg)](https://jq.qq.com/?_wv=1027&k=7xw4xUG1) [![加入QQ群](https://img.shields.io/badge/已满-108482800-blue.svg)](https://jq.qq.com/?_wv=1027&k=eCx8eyoJ) [![加入QQ群](https://img.shields.io/badge/已满-101046199-blue.svg)](https://jq.qq.com/?_wv=1027&k=SpyH2875) [![加入QQ群](https://img.shields.io/badge/已满-136919097-blue.svg)](https://jq.qq.com/?_wv=1027&k=tKEt51dz) [![加入QQ群](https://img.shields.io/badge/已满-143961921-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=0vBbSb0ztbBgVtn3kJS-Q4HUNYwip89G&authKey=8irq5PhutrZmWIvsUsklBxhj57l%2F1nOZqjzigkXZVoZE451GG4JHPOqW7AW6cf0T&noverify=0&group_code=143961921) [![加入QQ群](https://img.shields.io/badge/已满-174951577-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=ZFAPAbp09S2ltvwrJzp7wGlbopsc0rwi&authKey=HB2cxpxP2yspk%2Bo3WKTBfktRCccVkU26cgi5B16u0KcAYrVu7sBaE7XSEqmMdFQp&noverify=0&group_code=174951577) [![加入QQ群](https://img.shields.io/badge/已满-161281055-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=Fn2aF5IHpwsy8j6VlalNJK6qbwFLFHat&authKey=uyIT%2B97x2AXj3odyXpsSpVaPMC%2Bidw0LxG5MAtEqlrcBcWJUA%2FeS43rsF1Tg7IRJ&noverify=0&group_code=161281055) [![加入QQ群](https://img.shields.io/badge/已满-138988063-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=XIzkm_mV2xTsUtFxo63bmicYoDBA6Ifm&authKey=dDW%2F4qsmw3x9govoZY9w%2FoWAoC4wbHqGal%2BbqLzoS6VBarU8EBptIgPKN%2FviyC8j&noverify=0&group_code=138988063) [![加入QQ群](https://img.shields.io/badge/已满-151450850-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=DkugnCg68PevlycJSKSwjhFqfIgrWWwR&authKey=pR1Pa5lPIeGF%2FFtIk6d%2FGB5qFi0EdvyErtpQXULzo03zbhopBHLWcuqdpwY241R%2F&noverify=0&group_code=151450850) [![加入QQ群](https://img.shields.io/badge/已满-224622315-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=F58bgRa-Dp-rsQJThiJqIYv8t4-lWfXh&authKey=UmUs4CVG5OPA1whvsa4uSespOvyd8%2FAr9olEGaWAfdLmfKQk%2FVBp2YU3u2xXXt76&noverify=0&group_code=224622315) [![加入QQ群](https://img.shields.io/badge/已满-287842588-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=Nxb2EQ5qozWa218Wbs7zgBnjLSNk_tVT&authKey=obBKXj6SBKgrFTJZx0AqQnIYbNOvBB2kmgwWvGhzxR67RoRr84%2Bus5OadzMcdJl5&noverify=0&group_code=287842588) [![加入QQ群](https://img.shields.io/badge/已满-187944233-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=numtK1M_I4eVd2Gvg8qtbuL8JgX42qNh&authKey=giV9XWMaFZTY%2FqPlmWbkB9g3fi0Ev5CwEtT9Tgei0oUlFFCQLDp4ozWRiVIzubIm&noverify=0&group_code=187944233) [![加入QQ群](https://img.shields.io/badge/已满-228578329-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=G6r5KGCaa3pqdbUSXNIgYloyb8e0_L0D&authKey=4w8tF1eGW7%2FedWn%2FHAypQksdrML%2BDHolQSx7094Agm7Luakj9EbfPnSTxSi2T1LQ&noverify=0&group_code=228578329) [![加入QQ群](https://img.shields.io/badge/已满-191164766-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=GsOo-OLz53J8y_9TPoO6XXSGNRTgbFxA&authKey=R7Uy%2Feq%2BZsoKNqHvRKhiXpypW7DAogoWapOawUGHokJSBIBIre2%2FoiAZeZBSLuBc&noverify=0&group_code=191164766) [![加入QQ群](https://img.shields.io/badge/已满-174569686-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=PmYavuzsOthVqfdAPbo4uAeIbu7Ttjgc&authKey=p52l8%2FXa4PS1JcEmS3VccKSwOPJUZ1ZfQ69MEKzbrooNUljRtlKjvsXf04bxNp3G&noverify=0&group_code=174569686) [![加入QQ群](https://img.shields.io/badge/127358632-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=M9y5NjAl44lAL_Vh2crmEehZU_PMU6KS&authKey=ZSDz8hEREWSaPuxQV3gEwqGIaGjfRNnkB4rJjf0IvXhrSUGSGwQFmBA%2Boe8HFxyl&noverify=0&group_code=127358632) 点击按钮入群。
+## 📁 项目结构
+
+```
+RuoYi-Vue/
+├── ruoyi-admin/          # 启动模块 + Controller 层
+├── ruoyi-common/         # 公共工具类 / 注解 / 常量
+├── ruoyi-framework/      # Spring Security / 拦截器 / 配置
+├── ruoyi-generator/      # 代码生成模块
+├── ruoyi-quartz/         # 定时任务调度
+├── ruoyi-system/         # 业务域（Domain / Mapper / Service）
+├── ruoyi-ui/             # Vue 前端工程
+├── sql/                  # 建表 + 菜单初始化脚本
+└── pom.xml               # Maven 多模块聚合
+```
+
+---
+
+## 🚀 快速开始
+
+### 环境要求
+
+| 组件 | 版本 |
+|:--|:--|
+| JDK | 17+ |
+| Maven | 3.8+ |
+| Node.js | 14+（建议 16） |
+| MySQL | 5.7 / 8.0 |
+| Redis | 5+ |
+
+### 1. 数据库准备
+
+```bash
+# 1) 创建数据库
+mysql -uroot -p -e "CREATE DATABASE \`ry-vue\` DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_general_ci;"
+
+# 2) 依次导入 SQL（位于 sql/ 目录）
+mysql -uroot -p ry-vue < sql/ry_20260417.sql
+mysql -uroot -p ry-vue < sql/quartz.sql
+# 业务模块建表 + 菜单
+mysql -uroot -p ry-vue < sql/basic_menus_all.sql
+mysql -uroot -p ry-vue < sql/brand_init.sql
+mysql -uroot -p ry-vue < sql/category_init.sql
+mysql -uroot -p ry-vue < sql/unit_init.sql
+mysql -uroot -p ry-vue < sql/supplier_init.sql
+mysql -uroot -p ry-vue < sql/customer_init.sql
+mysql -uroot -p ry-vue < sql/warehouse_init.sql
+mysql -uroot -p ry-vue < sql/product_init.sql
+mysql -uroot -p ry-vue < sql/purchase_in_init.sql
+mysql -uroot -p ry-vue < sql/purchase_return_init.sql
+mysql -uroot -p ry-vue < sql/stock_menus_all.sql
+mysql -uroot -p ry-vue < sql/stock_transfer_init.sql
+mysql -uroot -p ry-vue < sql/sale_out_init.sql
+mysql -uroot -p ry-vue < sql/sale_return_init.sql
+mysql -uroot -p ry-vue < sql/inbound_audit_init.sql
+mysql -uroot -p ry-vue < sql/outbound_init.sql
+mysql -uroot -p ry-vue < sql/income_settlement_init.sql
+mysql -uroot -p ry-vue < sql/payment_settle_init.sql
+```
+
+### 2. 修改配置
+
+`ruoyi-admin/src/main/resources/application-druid.yml` — 按本机环境修改：
+
+```yaml
+spring:
+  datasource:
+    druid:
+      master:
+        url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8
+        username: root
+        password: 你的MySQL密码
+```
+
+`ruoyi-admin/src/main/resources/application.yml` — Redis 地址/密码（默认 `localhost:6379` 无密码）。
+
+### 3. 启动后端
+
+```bash
+# 打包
+mvn clean package -DskipTests -pl ruoyi-admin -am
+
+# 运行
+java -jar ruoyi-admin/target/ruoyi-admin.jar
+```
+
+默认监听 **8080**。
+
+### 4. 启动前端
+
+```bash
+cd ruoyi-ui
+npm install   # 首次运行
+npm run dev
+```
+
+默认监听 **80**（被占用会自动往上递增）。打开浏览器访问即可。
+
+---
+
+## 👥 默认账号
+
+| 角色 | 用户名 | 密码 | 权限范围 |
+|:--|:--|:--|:--|
+| 超级管理员 | `admin` | `admin123` | 全部权限 |
+| 系统管理员 | `XTGLY` | `123456` | 系统管理（用户/角色/菜单/字典/日志） |
+| 采购主管 | `CGZG` | `123456` | 采购模块全部权限（可看所有发起人） |
+| 采购专员 | `CGZY01` / `CGZY02` | `123456` | 采购入库/退货，仅本人发起的单据 |
+| 仓库主管 | `CKZG` | `123456` | 库存分布/调拨全部权限 |
+| 仓库专员 | `CKZY01` / `CKZY02` | `123456` | 入库/出库/调拨审核（仅所属仓库） |
+| 销售主管 | `XSZG` | `123456` | 销售模块全部权限 |
+| 销售专员 | `XSZY01` / `XSZY02` | `123456` | 销售出库/退货，仅本人发起 |
+| 结算主管 | `JSZG` | `123456` | 应收/应付结算 |
+
+> ⚠️ 生产环境请务必修改上述默认密码、JWT 秘钥（`application.yml` 中的 `token.secret`）以及数据库口令。
+
+---
+
+## 📐 开发约定
+
+### 单据编号规则
+
+| 前缀 | 含义 |
+|:--|:--|
+| `CR` | 采购入库 |
+| `CT` | 采购退货 |
+| `KD` | 库存调拨 |
+| `XS` | 销售出库 |
+| `XT` | 销售退货 |
+| `CK` | 仓库编号 |
+
+格式：`前缀` + `yyyyMMddHHmmss` + 4 位日内顺序号。
+
+### 审核状态码（所有单据通用）
+
+| 值 | 含义 |
+|:--|:--|
+| `0` | 待提交 / 未调拨 |
+| `1` | 待审核 / 待调拨 |
+| `2` | 审核通过 / 已调拨 |
+| `3` | 审核拒绝 / 无法调拨 |
+
+### 菜单段位分配
+
+| 段位 | 业务域 |
+|:--|:--|
+| 2000-2099 | 基础资料 |
+| 2100-2199 | 库存管理 |
+| 2110-2119 | 库存分布 |
+| 2120-2139 | 库存调拨 |
+| 2200-2299 | 采购/销售 |
+| 2300-2399 | 结算 |
+
+---
+
+## 📜 协议
+
+本项目基于 [MIT License](LICENSE) 发布，衍生自 [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue)（同为 MIT）。
+
+## 🙏 致谢
+
+- [若依管理系统 RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) — 提供了完整的脚手架
+- [Element UI](https://element.eleme.cn/)
+- [Spring Boot](https://spring.io/projects/spring-boot)

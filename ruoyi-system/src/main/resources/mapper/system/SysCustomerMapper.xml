@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysCustomerMapper">
+
+    <resultMap id="SysCustomerResult" type="com.ruoyi.system.domain.SysCustomer">
+        <id     property="customerId"     column="customer_id"     />
+        <result property="customerNo"     column="customer_no"     />
+        <result property="customerName"   column="customer_name"   />
+        <result property="contactPerson"  column="contact_person"  />
+        <result property="contactPhone"   column="contact_phone"   />
+        <result property="address"        column="address"         />
+        <result property="paymentMethod"  column="payment_method"  />
+        <result property="seqNum"         column="seq_num"         />
+        <result property="status"         column="status"          />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+
+    <sql id="selectCustomerVo">
+        select customer_id, customer_no, customer_name, contact_person, contact_phone,
+               address, payment_method, seq_num, status,
+               create_by, create_time, update_by, update_time, remark
+        from sys_customer
+    </sql>
+
+    <select id="selectCustomerList" parameterType="com.ruoyi.system.domain.SysCustomer" resultMap="SysCustomerResult">
+        <include refid="selectCustomerVo"/>
+        <where>
+            <if test="customerName != null and customerName != ''">
+                AND (customer_name LIKE CONCAT('%', #{customerName}, '%')
+                     OR customer_no LIKE CONCAT('%', #{customerName}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND create_time &lt;= #{params.endCreateTime}
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectCustomerById" parameterType="Long" resultMap="SysCustomerResult">
+        <include refid="selectCustomerVo"/>
+        where customer_id = #{customerId}
+    </select>
+
+    <select id="selectMaxSeqNum" resultType="Integer">
+        SELECT MAX(seq_num) FROM sys_customer
+    </select>
+
+    <insert id="insertCustomer" parameterType="com.ruoyi.system.domain.SysCustomer" useGeneratedKeys="true" keyProperty="customerId">
+        insert into sys_customer (
+            customer_no,
+            customer_name,
+            contact_person,
+            contact_phone,
+            address,
+            payment_method,
+            seq_num,
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        ) values (
+            #{customerNo},
+            #{customerName},
+            #{contactPerson},
+            #{contactPhone},
+            #{address},
+            #{paymentMethod},
+            #{seqNum},
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateCustomer" parameterType="com.ruoyi.system.domain.SysCustomer">
+        update sys_customer
+        <set>
+            <if test="customerNo != null and customerNo != ''">customer_no = #{customerNo},</if>
+            <if test="customerName != null and customerName != ''">customer_name = #{customerName},</if>
+            <if test="contactPerson != null and contactPerson != ''">contact_person = #{contactPerson},</if>
+            <if test="contactPhone != null and contactPhone != ''">contact_phone = #{contactPhone},</if>
+            <if test="address != null and address != ''">address = #{address},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method = #{paymentMethod},</if>
+            <if test="seqNum != null">seq_num = #{seqNum},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where customer_id = #{customerId}
+    </update>
+
+</mapper>

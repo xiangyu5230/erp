@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysPurchaseInMapper">
+
+    <resultMap id="PurchaseInResult" type="com.ruoyi.system.domain.SysPurchaseIn">
+        <id     property="inId"           column="in_id"           />
+        <result property="inNo"           column="in_no"           />
+        <result property="warehouseId"    column="warehouse_id"    />
+        <result property="warehouseNo"    column="warehouse_no"    />
+        <result property="warehouseName"  column="warehouse_name"  />
+        <result property="supplierId"     column="supplier_id"     />
+        <result property="supplierNo"     column="supplier_no"     />
+        <result property="supplierName"   column="supplier_name"   />
+        <result property="kindCount"      column="kind_count"      />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="status"         column="status"          />
+        <result property="createBy"       column="create_by"       />
+        <result property="createByName"   column="create_by_name"  />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+        <result property="auditBy"        column="audit_by"        />
+        <result property="auditByName"    column="audit_by_name"   />
+        <result property="auditTime"      column="audit_time"      />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+
+    <resultMap id="PurchaseInItemResult" type="com.ruoyi.system.domain.SysPurchaseInItem">
+        <id     property="itemId"         column="item_id"         />
+        <result property="inId"           column="in_id"           />
+        <result property="productId"      column="product_id"      />
+        <result property="productNo"      column="product_no"      />
+        <result property="productName"    column="product_name"    />
+        <result property="categoryName"   column="category_name"   />
+        <result property="brandName"      column="brand_name"      />
+        <result property="unitName"       column="unit_name"       />
+        <result property="qty"            column="qty"             />
+        <result property="purchasePrice"  column="purchase_price"  />
+        <result property="actualPrice"    column="actual_price"    />
+        <result property="amount"         column="amount"          />
+        <result property="sort"           column="sort"            />
+    </resultMap>
+
+    <resultMap id="PurchaseInLogResult" type="com.ruoyi.system.domain.SysPurchaseInLog">
+        <id     property="logId"          column="log_id"          />
+        <result property="inId"           column="in_id"           />
+        <result property="action"         column="action"          />
+        <result property="actionText"     column="action_text"     />
+        <result property="reason"         column="reason"          />
+        <result property="operator"       column="operator"        />
+        <result property="operatorName"   column="operator_name"   />
+        <result property="createTime"     column="create_time"     />
+    </resultMap>
+
+    <sql id="selectPurchaseInVo">
+        SELECT in_id, in_no, warehouse_id, warehouse_no, warehouse_name,
+               supplier_id, supplier_no, supplier_name,
+               kind_count, total_amount, status,
+               create_by, create_by_name, create_time,
+               update_by, update_time,
+               audit_by, audit_by_name, audit_time,
+               remark
+          FROM sys_purchase_in
+    </sql>
+
+    <select id="selectPurchaseInList" parameterType="com.ruoyi.system.domain.SysPurchaseIn" resultMap="PurchaseInResult">
+        <include refid="selectPurchaseInVo"/>
+        <where>
+            <if test="inNo != null and inNo != ''">
+                AND in_no LIKE CONCAT('%', #{inNo}, '%')
+            </if>
+            <if test="warehouseName != null and warehouseName != ''">
+                AND (warehouse_name LIKE CONCAT('%', #{warehouseName}, '%')
+                     OR warehouse_no LIKE CONCAT('%', #{warehouseName}, '%'))
+            </if>
+            <if test="supplierName != null and supplierName != ''">
+                AND (supplier_name LIKE CONCAT('%', #{supplierName}, '%')
+                     OR supplier_no LIKE CONCAT('%', #{supplierName}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="createByName != null and createByName != ''">
+                AND create_by_name LIKE CONCAT('%', #{createByName}, '%')
+            </if>
+            <if test="auditByName != null and auditByName != ''">
+                AND audit_by_name LIKE CONCAT('%', #{auditByName}, '%')
+            </if>
+            <if test="createBy != null and createBy != ''">
+                AND create_by = #{createBy}
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND create_time &lt;= #{params.endCreateTime}
+            </if>
+            <if test="params.beginAuditTime != null and params.beginAuditTime != ''">
+                AND audit_time &gt;= #{params.beginAuditTime}
+            </if>
+            <if test="params.endAuditTime != null and params.endAuditTime != ''">
+                AND audit_time &lt;= #{params.endAuditTime}
+            </if>
+        </where>
+        ORDER BY COALESCE(audit_time, update_time, create_time) DESC, in_id DESC
+    </select>
+
+    <select id="selectPurchaseInById" parameterType="Long" resultMap="PurchaseInResult">
+        <include refid="selectPurchaseInVo"/>
+        WHERE in_id = #{inId}
+    </select>
+
+    <select id="selectMaxInNoByDatePrefix" parameterType="String" resultType="String">
+        SELECT MAX(in_no) FROM sys_purchase_in WHERE in_no LIKE CONCAT(#{datePrefix}, '%')
+    </select>
+
+    <insert id="insertPurchaseIn" parameterType="com.ruoyi.system.domain.SysPurchaseIn" useGeneratedKeys="true" keyProperty="inId">
+        INSERT INTO sys_purchase_in (
+            in_no, warehouse_id, warehouse_no, warehouse_name,
+            supplier_id, supplier_no, supplier_name,
+            kind_count, total_amount, status,
+            create_by, create_by_name, create_time,
+            update_by, update_time, remark
+        ) VALUES (
+            #{inNo}, #{warehouseId}, #{warehouseNo}, #{warehouseName},
+            #{supplierId}, #{supplierNo}, #{supplierName},
+            #{kindCount}, #{totalAmount}, #{status},
+            #{createBy}, #{createByName}, sysdate(),
+            #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updatePurchaseIn" parameterType="com.ruoyi.system.domain.SysPurchaseIn">
+        UPDATE sys_purchase_in
+        <set>
+            <if test="warehouseId != null">warehouse_id = #{warehouseId},</if>
+            <if test="warehouseNo != null">warehouse_no = #{warehouseNo},</if>
+            <if test="warehouseName != null">warehouse_name = #{warehouseName},</if>
+            <if test="supplierId != null">supplier_id = #{supplierId},</if>
+            <if test="supplierNo != null">supplier_no = #{supplierNo},</if>
+            <if test="supplierName != null">supplier_name = #{supplierName},</if>
+            <if test="kindCount != null">kind_count = #{kindCount},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditByName != null">audit_by_name = #{auditByName},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE in_id = #{inId}
+    </update>
+
+    <delete id="deletePurchaseInById" parameterType="Long">
+        DELETE FROM sys_purchase_in WHERE in_id = #{inId}
+    </delete>
+
+    <!-- ============ 明细 ============ -->
+    <select id="selectItemsByInId" parameterType="Long" resultMap="PurchaseInItemResult">
+        SELECT item_id, in_id, product_id, product_no, product_name,
+               category_name, brand_name, unit_name,
+               qty, purchase_price, actual_price, amount, sort
+          FROM sys_purchase_in_item
+         WHERE in_id = #{inId}
+         ORDER BY sort ASC, item_id ASC
+    </select>
+
+    <insert id="batchInsertItems" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT INTO sys_purchase_in_item (
+            in_id, product_id, product_no, product_name,
+            category_name, brand_name, unit_name,
+            qty, purchase_price, actual_price, amount, sort
+        ) VALUES
+        <foreach collection="list" item="it" separator=",">
+            (#{it.inId}, #{it.productId}, #{it.productNo}, #{it.productName},
+             #{it.categoryName}, #{it.brandName}, #{it.unitName},
+             #{it.qty}, #{it.purchasePrice}, #{it.actualPrice}, #{it.amount}, #{it.sort})
+        </foreach>
+    </insert>
+
+    <delete id="deleteItemsByInId" parameterType="Long">
+        DELETE FROM sys_purchase_in_item WHERE in_id = #{inId}
+    </delete>
+
+    <!-- ============ 操作记录 ============ -->
+    <select id="selectLogsByInId" parameterType="Long" resultMap="PurchaseInLogResult">
+        SELECT log_id, in_id, action, action_text, reason, operator, operator_name, create_time
+          FROM sys_purchase_in_log
+         WHERE in_id = #{inId}
+         ORDER BY create_time DESC, log_id DESC
+    </select>
+
+    <insert id="insertLog" parameterType="com.ruoyi.system.domain.SysPurchaseInLog" useGeneratedKeys="true" keyProperty="logId">
+        INSERT INTO sys_purchase_in_log (
+            in_id, action, action_text, reason, operator, operator_name, create_time
+        ) VALUES (
+            #{inId}, #{action}, #{actionText}, #{reason}, #{operator}, #{operatorName}, sysdate()
+        )
+    </insert>
+
+</mapper>

@@ -5,6 +5,17 @@ import Layout from '@/layout/index'
 import ParentView from '@/components/ParentView'
 import InnerLink from '@/layout/components/InnerLink'
 
+// 非超级管理员隐藏首页：从侧边栏及 tagsView 的 affix 中过滤掉 '/index'
+function filterHomeForNonAdmin(routes) {
+  if (auth.hasRole('admin')) return routes
+  return routes.filter(r => {
+    if (r.path === '' && r.children && r.children.some(c => c.path === 'index')) {
+      return false
+    }
+    return true
+  })
+}
+
 const permission = {
   state: {
     routes: [],
@@ -16,10 +27,10 @@ const permission = {
   mutations: {
     SET_ROUTES: (state, routes) => {
       state.addRoutes = routes
-      state.routes = constantRoutes.concat(routes)
+      state.routes = filterHomeForNonAdmin(constantRoutes).concat(routes)
     },
     SET_DEFAULT_ROUTES: (state, routes) => {
-      state.defaultRoutes = constantRoutes.concat(routes)
+      state.defaultRoutes = filterHomeForNonAdmin(constantRoutes).concat(routes)
     },
     SET_TOPBAR_ROUTES: (state, routes) => {
       state.topbarRouters = routes
@@ -42,7 +53,7 @@ const permission = {
           rewriteRoutes.push({ path: '*', redirect: '/404', hidden: true })
           router.addRoutes(asyncRoutes)
           commit('SET_ROUTES', rewriteRoutes)
-          commit('SET_SIDEBAR_ROUTERS', constantRoutes.concat(sidebarRoutes))
+          commit('SET_SIDEBAR_ROUTERS', filterHomeForNonAdmin(constantRoutes).concat(sidebarRoutes))
           commit('SET_DEFAULT_ROUTES', sidebarRoutes)
           commit('SET_TOPBAR_ROUTES', sidebarRoutes)
           resolve(rewriteRoutes)

@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysPurchaseReturnMapper">
+
+    <resultMap id="PurchaseReturnResult" type="com.ruoyi.system.domain.SysPurchaseReturn">
+        <id     property="returnId"          column="return_id"           />
+        <result property="returnNo"          column="return_no"           />
+        <result property="inId"              column="in_id"               />
+        <result property="inNo"              column="in_no"               />
+        <result property="warehouseId"       column="warehouse_id"        />
+        <result property="warehouseNo"       column="warehouse_no"        />
+        <result property="warehouseName"     column="warehouse_name"      />
+        <result property="supplierId"        column="supplier_id"         />
+        <result property="supplierNo"        column="supplier_no"         />
+        <result property="supplierName"      column="supplier_name"       />
+        <result property="kindCount"         column="kind_count"          />
+        <result property="totalReturnAmount" column="total_return_amount" />
+        <result property="status"            column="status"              />
+        <result property="createBy"          column="create_by"           />
+        <result property="createByName"      column="create_by_name"      />
+        <result property="createTime"        column="create_time"         />
+        <result property="updateBy"          column="update_by"           />
+        <result property="updateTime"        column="update_time"         />
+        <result property="auditBy"           column="audit_by"            />
+        <result property="auditByName"       column="audit_by_name"       />
+        <result property="auditTime"         column="audit_time"          />
+        <result property="remark"            column="remark"              />
+    </resultMap>
+
+    <resultMap id="PurchaseReturnItemResult" type="com.ruoyi.system.domain.SysPurchaseReturnItem">
+        <id     property="itemId"           column="item_id"          />
+        <result property="returnId"         column="return_id"        />
+        <result property="inItemId"         column="in_item_id"       />
+        <result property="productId"        column="product_id"       />
+        <result property="productNo"        column="product_no"       />
+        <result property="productName"      column="product_name"     />
+        <result property="categoryName"     column="category_name"    />
+        <result property="brandName"        column="brand_name"       />
+        <result property="unitName"         column="unit_name"        />
+        <result property="inQty"            column="in_qty"           />
+        <result property="actualPrice"      column="actual_price"     />
+        <result property="purchaseAmount"   column="purchase_amount"  />
+        <result property="returnQty"        column="return_qty"       />
+        <result property="returnAmount"     column="return_amount"    />
+        <result property="sort"             column="sort"             />
+    </resultMap>
+
+    <resultMap id="PurchaseReturnLogResult" type="com.ruoyi.system.domain.SysPurchaseReturnLog">
+        <id     property="logId"          column="log_id"          />
+        <result property="returnId"       column="return_id"       />
+        <result property="action"         column="action"          />
+        <result property="actionText"     column="action_text"     />
+        <result property="reason"         column="reason"          />
+        <result property="operator"       column="operator"        />
+        <result property="operatorName"   column="operator_name"   />
+        <result property="createTime"     column="create_time"     />
+    </resultMap>
+
+    <sql id="selectPurchaseReturnVo">
+        SELECT return_id, return_no, in_id, in_no,
+               warehouse_id, warehouse_no, warehouse_name,
+               supplier_id, supplier_no, supplier_name,
+               kind_count, total_return_amount, status,
+               create_by, create_by_name, create_time,
+               update_by, update_time,
+               audit_by, audit_by_name, audit_time,
+               remark
+          FROM sys_purchase_return
+    </sql>
+
+    <select id="selectPurchaseReturnList" parameterType="com.ruoyi.system.domain.SysPurchaseReturn" resultMap="PurchaseReturnResult">
+        <include refid="selectPurchaseReturnVo"/>
+        <where>
+            <if test="returnNo != null and returnNo != ''">
+                AND return_no LIKE CONCAT('%', #{returnNo}, '%')
+            </if>
+            <if test="inNo != null and inNo != ''">
+                AND in_no LIKE CONCAT('%', #{inNo}, '%')
+            </if>
+            <if test="warehouseName != null and warehouseName != ''">
+                AND (warehouse_name LIKE CONCAT('%', #{warehouseName}, '%')
+                     OR warehouse_no LIKE CONCAT('%', #{warehouseName}, '%'))
+            </if>
+            <if test="supplierName != null and supplierName != ''">
+                AND (supplier_name LIKE CONCAT('%', #{supplierName}, '%')
+                     OR supplier_no LIKE CONCAT('%', #{supplierName}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="createByName != null and createByName != ''">
+                AND create_by_name LIKE CONCAT('%', #{createByName}, '%')
+            </if>
+            <if test="auditByName != null and auditByName != ''">
+                AND audit_by_name LIKE CONCAT('%', #{auditByName}, '%')
+            </if>
+            <if test="createBy != null and createBy != ''">
+                AND create_by = #{createBy}
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND create_time &lt;= #{params.endCreateTime}
+            </if>
+            <if test="params.beginAuditTime != null and params.beginAuditTime != ''">
+                AND audit_time &gt;= #{params.beginAuditTime}
+            </if>
+            <if test="params.endAuditTime != null and params.endAuditTime != ''">
+                AND audit_time &lt;= #{params.endAuditTime}
+            </if>
+        </where>
+        ORDER BY COALESCE(audit_time, update_time, create_time) DESC, return_id DESC
+    </select>
+
+    <select id="selectPurchaseReturnById" parameterType="Long" resultMap="PurchaseReturnResult">
+        <include refid="selectPurchaseReturnVo"/>
+        WHERE return_id = #{returnId}
+    </select>
+
+    <select id="selectMaxReturnNoByDatePrefix" parameterType="String" resultType="String">
+        SELECT MAX(return_no) FROM sys_purchase_return WHERE return_no LIKE CONCAT(#{datePrefix}, '%')
+    </select>
+
+    <insert id="insertPurchaseReturn" parameterType="com.ruoyi.system.domain.SysPurchaseReturn" useGeneratedKeys="true" keyProperty="returnId">
+        INSERT INTO sys_purchase_return (
+            return_no, in_id, in_no,
+            warehouse_id, warehouse_no, warehouse_name,
+            supplier_id, supplier_no, supplier_name,
+            kind_count, total_return_amount, status,
+            create_by, create_by_name, create_time,
+            update_by, update_time, remark
+        ) VALUES (
+            #{returnNo}, #{inId}, #{inNo},
+            #{warehouseId}, #{warehouseNo}, #{warehouseName},
+            #{supplierId}, #{supplierNo}, #{supplierName},
+            #{kindCount}, #{totalReturnAmount}, #{status},
+            #{createBy}, #{createByName}, sysdate(),
+            #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updatePurchaseReturn" parameterType="com.ruoyi.system.domain.SysPurchaseReturn">
+        UPDATE sys_purchase_return
+        <set>
+            <if test="inId != null">in_id = #{inId},</if>
+            <if test="inNo != null">in_no = #{inNo},</if>
+            <if test="warehouseId != null">warehouse_id = #{warehouseId},</if>
+            <if test="warehouseNo != null">warehouse_no = #{warehouseNo},</if>
+            <if test="warehouseName != null">warehouse_name = #{warehouseName},</if>
+            <if test="supplierId != null">supplier_id = #{supplierId},</if>
+            <if test="supplierNo != null">supplier_no = #{supplierNo},</if>
+            <if test="supplierName != null">supplier_name = #{supplierName},</if>
+            <if test="kindCount != null">kind_count = #{kindCount},</if>
+            <if test="totalReturnAmount != null">total_return_amount = #{totalReturnAmount},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditByName != null">audit_by_name = #{auditByName},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE return_id = #{returnId}
+    </update>
+
+    <delete id="deletePurchaseReturnById" parameterType="Long">
+        DELETE FROM sys_purchase_return WHERE return_id = #{returnId}
+    </delete>
+
+    <!-- ============ 明细 ============ -->
+    <select id="selectItemsByReturnId" parameterType="Long" resultMap="PurchaseReturnItemResult">
+        SELECT item_id, return_id, in_item_id,
+               product_id, product_no, product_name,
+               category_name, brand_name, unit_name,
+               in_qty, actual_price, purchase_amount,
+               return_qty, return_amount, sort
+          FROM sys_purchase_return_item
+         WHERE return_id = #{returnId}
+         ORDER BY sort ASC, item_id ASC
+    </select>
+
+    <insert id="batchInsertItems" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT INTO sys_purchase_return_item (
+            return_id, in_item_id,
+            product_id, product_no, product_name,
+            category_name, brand_name, unit_name,
+            in_qty, actual_price, purchase_amount,
+            return_qty, return_amount, sort
+        ) VALUES
+        <foreach collection="list" item="it" separator=",">
+            (#{it.returnId}, #{it.inItemId},
+             #{it.productId}, #{it.productNo}, #{it.productName},
+             #{it.categoryName}, #{it.brandName}, #{it.unitName},
+             #{it.inQty}, #{it.actualPrice}, #{it.purchaseAmount},
+             #{it.returnQty}, #{it.returnAmount}, #{it.sort})
+        </foreach>
+    </insert>
+
+    <delete id="deleteItemsByReturnId" parameterType="Long">
+        DELETE FROM sys_purchase_return_item WHERE return_id = #{returnId}
+    </delete>
+
+    <!-- ============ 操作记录 ============ -->
+    <select id="selectLogsByReturnId" parameterType="Long" resultMap="PurchaseReturnLogResult">
+        SELECT log_id, return_id, action, action_text, reason, operator, operator_name, create_time
+          FROM sys_purchase_return_log
+         WHERE return_id = #{returnId}
+         ORDER BY create_time DESC, log_id DESC
+    </select>
+
+    <insert id="insertLog" parameterType="com.ruoyi.system.domain.SysPurchaseReturnLog" useGeneratedKeys="true" keyProperty="logId">
+        INSERT INTO sys_purchase_return_log (
+            return_id, action, action_text, reason, operator, operator_name, create_time
+        ) VALUES (
+            #{returnId}, #{action}, #{actionText}, #{reason}, #{operator}, #{operatorName}, sysdate()
+        )
+    </insert>
+
+    <!-- ============ 聚合查询 ============ -->
+    <!--
+        某入库 item 已被（非审核拒绝）采购退货占用的数量合计。
+        可排除 excludeReturnId 以便在编辑当前单时不把自己算进去。
+    -->
+    <select id="sumReturnedByInItem" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ri.return_qty), 0)
+          FROM sys_purchase_return_item ri
+          JOIN sys_purchase_return r ON r.return_id = ri.return_id
+         WHERE ri.in_item_id = #{inItemId}
+           AND r.status IN ('0','1','2')
+        <if test="excludeReturnId != null">
+           AND r.return_id &lt;&gt; #{excludeReturnId}
+        </if>
+    </select>
+
+    <!-- 仓库 × 商品维度：审核通过的采购退货合计（可排除一个单） -->
+    <select id="sumReturnedApprovedByWhProd" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ri.return_qty), 0)
+          FROM sys_purchase_return_item ri
+          JOIN sys_purchase_return r ON r.return_id = ri.return_id
+         WHERE r.warehouse_id = #{warehouseId}
+           AND ri.product_id  = #{productId}
+           AND r.status = '2'
+        <if test="excludeReturnId != null">
+           AND r.return_id &lt;&gt; #{excludeReturnId}
+        </if>
+    </select>
+
+    <!-- 仓库 × 商品维度：审核通过的采购入库合计（跨模块查询 sys_purchase_in） -->
+    <select id="sumInboundApprovedByWhProd" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ii.qty), 0)
+          FROM sys_purchase_in_item ii
+          JOIN sys_purchase_in i ON i.in_id = ii.in_id
+         WHERE i.warehouse_id = #{warehouseId}
+           AND ii.product_id  = #{productId}
+           AND i.status = '2'
+    </select>
+
+</mapper>

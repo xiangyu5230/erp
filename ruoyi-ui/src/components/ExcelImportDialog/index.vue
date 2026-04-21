@@ -4,7 +4,7 @@
       <i class="el-icon-upload"></i>
       <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
       <div class="el-upload__tip text-center" slot="tip">
-        <div class="el-upload__tip" slot="tip">
+        <div class="el-upload__tip" slot="tip" v-if="showUpdateSupport">
           <el-checkbox v-model="updateSupport"> {{ updateSupportLabel }} </el-checkbox>
         </div>
         <span>仅允许导入xls、xlsx格式文件。</span>
@@ -52,6 +52,11 @@ export default {
     updateSupportLabel: {
       type: String,
       default: '是否更新已经存在的数据'
+    },
+    // 是否显示"覆盖更新"复选框
+    showUpdateSupport: {
+      type: Boolean,
+      default: true
     }
   },
   data() {

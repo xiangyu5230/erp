@@ -45,3 +45,27 @@ nbdist/
 !*/build/*.java
 !*/build/*.html
 !*/build/*.xml
+
+######################################################################
+# Frontend (ruoyi-ui)
+node_modules/
+ruoyi-ui/npm-debug.log*
+ruoyi-ui/yarn-debug.log*
+ruoyi-ui/yarn-error.log*
+ruoyi-ui/.env.local
+ruoyi-ui/.env.*.local
+
+######################################################################
+# Editor
+.vscode/
+*.sublime-*
+
+######################################################################
+# OS
+.DS_Store
+Thumbs.db
+
+######################################################################
+# Runtime logs / uploads
+logs/
+/ruoyi/uploadPath/

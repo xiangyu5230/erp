@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysStockTransferMapper">
+
+    <resultMap id="StockTransferResult" type="com.ruoyi.system.domain.SysStockTransfer">
+        <id     property="transferId"        column="transfer_id"         />
+        <result property="transferNo"        column="transfer_no"         />
+        <result property="outWarehouseId"    column="out_warehouse_id"    />
+        <result property="outWarehouseNo"    column="out_warehouse_no"    />
+        <result property="outWarehouseName"  column="out_warehouse_name"  />
+        <result property="inWarehouseId"     column="in_warehouse_id"     />
+        <result property="inWarehouseNo"     column="in_warehouse_no"     />
+        <result property="inWarehouseName"   column="in_warehouse_name"   />
+        <result property="kindCount"         column="kind_count"          />
+        <result property="status"            column="status"              />
+        <result property="createBy"          column="create_by"           />
+        <result property="createByName"      column="create_by_name"      />
+        <result property="createTime"        column="create_time"         />
+        <result property="updateBy"          column="update_by"           />
+        <result property="updateTime"        column="update_time"         />
+        <result property="auditBy"           column="audit_by"            />
+        <result property="auditByName"       column="audit_by_display"    />
+        <result property="auditTime"         column="audit_time"          />
+        <result property="remark"            column="remark"              />
+    </resultMap>
+
+    <resultMap id="StockTransferItemResult" type="com.ruoyi.system.domain.SysStockTransferItem">
+        <id     property="itemId"       column="item_id"       />
+        <result property="transferId"   column="transfer_id"   />
+        <result property="productId"    column="product_id"    />
+        <result property="productNo"    column="product_no"    />
+        <result property="productName"  column="product_name"  />
+        <result property="categoryName" column="category_name" />
+        <result property="brandName"    column="brand_name"    />
+        <result property="unitName"     column="unit_name"     />
+        <result property="outQty"       column="out_qty"       />
+        <result property="inQty"        column="in_qty"        />
+        <result property="remark"       column="remark"        />
+        <result property="sort"         column="sort"          />
+        <result property="availableQty" column="available_qty" />
+    </resultMap>
+
+    <resultMap id="StockTransferLogResult" type="com.ruoyi.system.domain.SysStockTransferLog">
+        <id     property="logId"          column="log_id"          />
+        <result property="transferId"     column="transfer_id"     />
+        <result property="action"         column="action"          />
+        <result property="actionText"     column="action_text"     />
+        <result property="reason"         column="reason"          />
+        <result property="operator"       column="operator"        />
+        <result property="operatorName"   column="operator_name"   />
+        <result property="createTime"     column="create_time"     />
+    </resultMap>
+
+    <!--
+        主单基础查询：LEFT JOIN 两个仓库及其 keeper 的 sys_user，
+        为 auditByName 组装 "出keeper/入keeper" 的展示（仅当已审核）。
+    -->
+    <sql id="selectStockTransferVo">
+        SELECT t.transfer_id, t.transfer_no,
+               t.out_warehouse_id, t.out_warehouse_no, t.out_warehouse_name,
+               t.in_warehouse_id,  t.in_warehouse_no,  t.in_warehouse_name,
+               t.kind_count, t.status,
+               t.create_by, t.create_by_name, t.create_time,
+               t.update_by, t.update_time,
+               t.audit_by, t.audit_time, t.remark,
+               CASE WHEN t.audit_time IS NOT NULL
+                    THEN CONCAT(COALESCE(uo.nick_name, ''), '/', COALESCE(ui.nick_name, ''))
+                    ELSE NULL
+               END AS audit_by_display
+          FROM sys_stock_transfer t
+          LEFT JOIN sys_warehouse wo ON wo.warehouse_id = t.out_warehouse_id
+          LEFT JOIN sys_user      uo ON uo.user_id      = wo.keeper_user_id
+          LEFT JOIN sys_warehouse wi ON wi.warehouse_id = t.in_warehouse_id
+          LEFT JOIN sys_user      ui ON ui.user_id      = wi.keeper_user_id
+    </sql>
+
+    <select id="selectStockTransferList" parameterType="com.ruoyi.system.domain.SysStockTransfer" resultMap="StockTransferResult">
+        <include refid="selectStockTransferVo"/>
+        <where>
+            <if test="transferNo != null and transferNo != ''">
+                AND t.transfer_no LIKE CONCAT('%', #{transferNo}, '%')
+            </if>
+            <if test="outWarehouseName != null and outWarehouseName != ''">
+                AND (t.out_warehouse_name LIKE CONCAT('%', #{outWarehouseName}, '%')
+                     OR t.out_warehouse_no LIKE CONCAT('%', #{outWarehouseName}, '%'))
+            </if>
+            <if test="inWarehouseName != null and inWarehouseName != ''">
+                AND (t.in_warehouse_name LIKE CONCAT('%', #{inWarehouseName}, '%')
+                     OR t.in_warehouse_no LIKE CONCAT('%', #{inWarehouseName}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND t.status = #{status}
+            </if>
+            <if test="createByName != null and createByName != ''">
+                AND t.create_by_name LIKE CONCAT('%', #{createByName}, '%')
+            </if>
+            <if test="params.auditByName != null and params.auditByName != ''">
+                AND (uo.nick_name LIKE CONCAT('%', #{params.auditByName}, '%')
+                     OR ui.nick_name LIKE CONCAT('%', #{params.auditByName}, '%'))
+            </if>
+            <if test="createBy != null and createBy != ''">
+                AND t.create_by = #{createBy}
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND t.create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND t.create_time &lt;= #{params.endCreateTime}
+            </if>
+            <if test="params.beginAuditTime != null and params.beginAuditTime != ''">
+                AND t.audit_time &gt;= #{params.beginAuditTime}
+            </if>
+            <if test="params.endAuditTime != null and params.endAuditTime != ''">
+                AND t.audit_time &lt;= #{params.endAuditTime}
+            </if>
+        </where>
+        ORDER BY COALESCE(t.audit_time, t.update_time, t.create_time) DESC, t.transfer_id DESC
+    </select>
+
+    <select id="selectStockTransferById" parameterType="Long" resultMap="StockTransferResult">
+        <include refid="selectStockTransferVo"/>
+        WHERE t.transfer_id = #{transferId}
+    </select>
+
+    <select id="selectMaxTransferNoByDatePrefix" parameterType="String" resultType="String">
+        SELECT MAX(transfer_no) FROM sys_stock_transfer WHERE transfer_no LIKE CONCAT(#{datePrefix}, '%')
+    </select>
+
+    <insert id="insertStockTransfer" parameterType="com.ruoyi.system.domain.SysStockTransfer" useGeneratedKeys="true" keyProperty="transferId">
+        INSERT INTO sys_stock_transfer (
+            transfer_no,
+            out_warehouse_id, out_warehouse_no, out_warehouse_name,
+            in_warehouse_id,  in_warehouse_no,  in_warehouse_name,
+            kind_count, status,
+            create_by, create_by_name, create_time,
+            update_by, update_time, remark
+        ) VALUES (
+            #{transferNo},
+            #{outWarehouseId}, #{outWarehouseNo}, #{outWarehouseName},
+            #{inWarehouseId},  #{inWarehouseNo},  #{inWarehouseName},
+            #{kindCount}, #{status},
+            #{createBy}, #{createByName}, sysdate(),
+            #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateStockTransfer" parameterType="com.ruoyi.system.domain.SysStockTransfer">
+        UPDATE sys_stock_transfer
+        <set>
+            <if test="outWarehouseId != null">out_warehouse_id = #{outWarehouseId},</if>
+            <if test="outWarehouseNo != null">out_warehouse_no = #{outWarehouseNo},</if>
+            <if test="outWarehouseName != null">out_warehouse_name = #{outWarehouseName},</if>
+            <if test="inWarehouseId != null">in_warehouse_id = #{inWarehouseId},</if>
+            <if test="inWarehouseNo != null">in_warehouse_no = #{inWarehouseNo},</if>
+            <if test="inWarehouseName != null">in_warehouse_name = #{inWarehouseName},</if>
+            <if test="kindCount != null">kind_count = #{kindCount},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE transfer_id = #{transferId}
+    </update>
+
+    <delete id="deleteStockTransferById" parameterType="Long">
+        DELETE FROM sys_stock_transfer WHERE transfer_id = #{transferId}
+    </delete>
+
+    <!-- ============ 明细 ============ -->
+    <select id="selectItemsByTransferId" parameterType="Long" resultMap="StockTransferItemResult">
+        SELECT item_id, transfer_id,
+               product_id, product_no, product_name,
+               category_name, brand_name, unit_name,
+               out_qty, in_qty, remark, sort
+          FROM sys_stock_transfer_item
+         WHERE transfer_id = #{transferId}
+         ORDER BY sort ASC, item_id ASC
+    </select>
+
+    <insert id="batchInsertItems" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT INTO sys_stock_transfer_item (
+            transfer_id,
+            product_id, product_no, product_name,
+            category_name, brand_name, unit_name,
+            out_qty, in_qty, remark, sort
+        ) VALUES
+        <foreach collection="list" item="it" separator=",">
+            (#{it.transferId},
+             #{it.productId}, #{it.productNo}, #{it.productName},
+             #{it.categoryName}, #{it.brandName}, #{it.unitName},
+             #{it.outQty}, #{it.inQty}, #{it.remark}, #{it.sort})
+        </foreach>
+    </insert>
+
+    <delete id="deleteItemsByTransferId" parameterType="Long">
+        DELETE FROM sys_stock_transfer_item WHERE transfer_id = #{transferId}
+    </delete>
+
+    <!-- ============ 操作记录 ============ -->
+    <select id="selectLogsByTransferId" parameterType="Long" resultMap="StockTransferLogResult">
+        SELECT log_id, transfer_id, action, action_text, reason, operator, operator_name, create_time
+          FROM sys_stock_transfer_log
+         WHERE transfer_id = #{transferId}
+         ORDER BY create_time DESC, log_id DESC
+    </select>
+
+    <insert id="insertLog" parameterType="com.ruoyi.system.domain.SysStockTransferLog" useGeneratedKeys="true" keyProperty="logId">
+        INSERT INTO sys_stock_transfer_log (
+            transfer_id, action, action_text, reason, operator, operator_name, create_time
+        ) VALUES (
+            #{transferId}, #{action}, #{actionText}, #{reason}, #{operator}, #{operatorName}, sysdate()
+        )
+    </insert>
+
+    <!-- ============ 可用库存聚合查询 ============ -->
+    <!-- 审核通过的采购入库合计 -->
+    <select id="sumInboundApprovedByWhProd" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ii.qty), 0)
+          FROM sys_purchase_in_item ii
+          JOIN sys_purchase_in i ON i.in_id = ii.in_id
+         WHERE i.warehouse_id = #{warehouseId}
+           AND ii.product_id  = #{productId}
+           AND i.status = '2'
+    </select>
+
+    <!-- 审核通过的采购退货合计 -->
+    <select id="sumPurchaseReturnedApprovedByWhProd" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ri.return_qty), 0)
+          FROM sys_purchase_return_item ri
+          JOIN sys_purchase_return r ON r.return_id = ri.return_id
+         WHERE r.warehouse_id = #{warehouseId}
+           AND ri.product_id  = #{productId}
+           AND r.status = '2'
+    </select>
+
+    <!-- 已调拨的调出合计（可排除一个单） -->
+    <select id="sumTransferOutApprovedByWhProd" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ti.out_qty), 0)
+          FROM sys_stock_transfer_item ti
+          JOIN sys_stock_transfer t ON t.transfer_id = ti.transfer_id
+         WHERE t.out_warehouse_id = #{warehouseId}
+           AND ti.product_id      = #{productId}
+           AND t.status = '2'
+        <if test="excludeTransferId != null">
+           AND t.transfer_id &lt;&gt; #{excludeTransferId}
+        </if>
+    </select>
+
+    <!-- 已调拨的调入合计（可排除一个单） -->
+    <select id="sumTransferInApprovedByWhProd" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ti.in_qty), 0)
+          FROM sys_stock_transfer_item ti
+          JOIN sys_stock_transfer t ON t.transfer_id = ti.transfer_id
+         WHERE t.in_warehouse_id = #{warehouseId}
+           AND ti.product_id     = #{productId}
+           AND t.status = '2'
+        <if test="excludeTransferId != null">
+           AND t.transfer_id &lt;&gt; #{excludeTransferId}
+        </if>
+    </select>
+
+    <!-- 按仓库可用库存 > 0 列出商品（启用状态） -->
+    <select id="listStockProducts" resultMap="StockTransferItemResult">
+        SELECT p.product_id, p.product_no, p.product_name,
+               c.category_name, b.brand_name, u.unit_name,
+               (
+                 COALESCE((SELECT SUM(ii.qty)        FROM sys_purchase_in_item ii
+                            JOIN sys_purchase_in i ON i.in_id = ii.in_id
+                           WHERE i.warehouse_id = #{warehouseId} AND ii.product_id = p.product_id AND i.status = '2'), 0)
+               - COALESCE((SELECT SUM(ri.return_qty) FROM sys_purchase_return_item ri
+                            JOIN sys_purchase_return r ON r.return_id = ri.return_id
+                           WHERE r.warehouse_id = #{warehouseId} AND ri.product_id = p.product_id AND r.status = '2'), 0)
+               - COALESCE((SELECT SUM(toi.out_qty)  FROM sys_stock_transfer_item toi
+                            JOIN sys_stock_transfer tto ON tto.transfer_id = toi.transfer_id
+                           WHERE tto.out_warehouse_id = #{warehouseId} AND toi.product_id = p.product_id AND tto.status = '2'
+                           <if test="excludeTransferId != null"> AND tto.transfer_id &lt;&gt; #{excludeTransferId}</if>), 0)
+               + COALESCE((SELECT SUM(tii.in_qty)   FROM sys_stock_transfer_item tii
+                            JOIN sys_stock_transfer tti ON tti.transfer_id = tii.transfer_id
+                           WHERE tti.in_warehouse_id = #{warehouseId} AND tii.product_id = p.product_id AND tti.status = '2'
+                           <if test="excludeTransferId != null"> AND tti.transfer_id &lt;&gt; #{excludeTransferId}</if>), 0)
+               ) AS available_qty
+          FROM sys_product p
+          LEFT JOIN sys_category c ON c.category_id = p.category_id
+          LEFT JOIN sys_brand    b ON b.brand_id    = p.brand_id
+          LEFT JOIN sys_unit     u ON u.unit_id     = p.unit_id
+         WHERE p.status = '0'
+           <if test="productKeyword != null and productKeyword != ''">
+               AND (p.product_name LIKE CONCAT('%', #{productKeyword}, '%')
+                    OR p.product_no LIKE CONCAT('%', #{productKeyword}, '%'))
+           </if>
+           <if test="categoryName != null and categoryName != ''">
+               AND c.category_name = #{categoryName}
+           </if>
+           <if test="brandName != null and brandName != ''">
+               AND b.brand_name = #{brandName}
+           </if>
+        HAVING available_qty &gt; 0
+        ORDER BY p.product_no ASC
+    </select>
+
+</mapper>

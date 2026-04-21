@@ -1,53 +1,84 @@
 <template>
   <div>
-    <el-popover ref="noticePopover" placement="bottom-end" width="320" trigger="manual" :value="noticeVisible" popper-class="notice-popover">
+    <el-popover ref="noticePopover" placement="bottom-end" width="380" trigger="manual" :value="noticeVisible" popper-class="notice-popover">
       <div class="notice-header">
-        <span class="notice-title">通知公告</span>
-        <span class="notice-mark-all" @click="markAllRead">全部已读</span>
+        <span class="notice-title">系统消息</span>
       </div>
-      <div v-if="noticeLoading" class="notice-loading"><i class="el-icon-loading"></i> 加载中...</div>
-      <div v-else-if="noticeList.length === 0" class="notice-empty"><i class="el-icon-inbox"></i><br>暂无公告</div>
-      <div v-else>
-        <div v-for="item in noticeList" :key="item.noticeId" class="notice-item" :class="{ 'is-read': item.isRead }" @click="previewNotice(item)">
-          <el-tag size="mini" :type="item.noticeType === '1' ? 'warning' : 'success'" class="notice-tag">
-            {{ item.noticeType === '1' ? '通知' : '公告' }}
-          </el-tag>
-          <span class="notice-item-title">{{ item.noticeTitle }}</span>
-          <span class="notice-item-date">{{ item.createTime }}</span>
+
+      <!-- 系统消息 -->
+      <div>
+        <div v-if="auditLoading" class="notice-loading"><i class="el-icon-loading"></i> 加载中...</div>
+        <div v-else-if="auditList.length === 0" class="notice-empty">暂无消息内容</div>
+        <div v-else>
+          <div v-for="it in auditList" :key="it.messageId" class="audit-item" :class="{ 'is-read': it.isRead === '1' }" @click="onClickAuditItem(it)">
+            <span class="audit-tag" :class="'audit-tag-' + it.auditType">{{ it.auditType === '1' ? '入库审核' : '出库审核' }}</span>
+            <span class="audit-body">
+              <span class="audit-docno">单据号：{{ it.docNo }}</span>
+              <span class="audit-status">待审核</span>
+              <span class="audit-time">{{ parseTime(it.createTime) }}</span>
+            </span>
+          </div>
+          <div v-if="auditHasMore" class="expand-all" @click="openAuditAll">展开全部消息</div>
         </div>
       </div>
     </el-popover>
 
     <div v-popover:noticePopover class="right-menu-item hover-effect notice-trigger" @mouseenter="onNoticeEnter" @mouseleave="onNoticeLeave">
       <svg-icon icon-class="bell" />
-      <span v-if="unreadCount > 0" class="notice-badge">{{ unreadCount }}</span>
+      <span v-if="totalUnread > 0" class="notice-badge">{{ totalUnread }}</span>
     </div>
 
-    <notice-detail-view ref="noticeViewRef" />
+    <!-- 全部消息（滚动视图） -->
+    <el-dialog title="系统消息" :visible.sync="auditAllOpen" width="640px" append-to-body :close-on-click-modal="false" custom-class="audit-all-dialog">
+      <div v-if="auditAllLoading" style="padding:40px;text-align:center;color:#bbb;"><i class="el-icon-loading"></i> 加载中...</div>
+      <div v-else-if="auditAllList.length === 0" style="padding:60px;text-align:center;color:#bbb;">暂无消息内容</div>
+      <div v-else class="audit-all-list">
+        <div v-for="it in auditAllList" :key="it.messageId" class="audit-item" :class="{ 'is-read': it.isRead === '1' }" @click="onClickAuditItem(it)">
+          <span class="audit-tag" :class="'audit-tag-' + it.auditType">{{ it.auditType === '1' ? '入库审核' : '出库审核' }}</span>
+          <span class="audit-body">
+            <span class="audit-docno">单据号：{{ it.docNo }}</span>
+            <span class="audit-status">待审核</span>
+            <span class="audit-time">{{ parseTime(it.createTime) }}</span>
+          </span>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
-import NoticeDetailView from './DetailView'
-import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
+import { listAuditMessageTop, listAuditMessageAll, markAuditMessageRead } from '@/api/system/auditMessage'
 
 export default {
   name: 'HeaderNotice',
-  components: { NoticeDetailView },
   data() {
     return {
-      noticeList: [], // 通知列表
-      unreadCount: 0, // 未读数量
-      noticeLoading: false, // 加载状态
-      noticeVisible: false, // 弹出层显示状态
-      noticeLeaveTimer: null // 鼠标离开计时器
+      // 系统消息（待审核）
+      auditList: [],
+      auditUnread: 0,
+      auditTotal: 0,
+      auditHasMore: false,
+      auditLoading: false,
+
+      // 弹层显示
+      noticeVisible: false,
+      noticeLeaveTimer: null,
+
+      // 全部消息对话框
+      auditAllOpen: false,
+      auditAllList: [],
+      auditAllLoading: false
+    }
+  },
+  computed: {
+    totalUnread() {
+      return this.auditUnread || 0
     }
   },
   mounted() {
-    this.loadNoticeTop()
+    this.loadAuditTop()
   },
   methods: {
-    // 鼠标移入铃铛区域
     onNoticeEnter() {
       clearTimeout(this.noticeLeaveTimer)
       this.noticeVisible = true
@@ -62,38 +93,40 @@ export default {
         }
       })
     },
-    // 鼠标离开铃铛区域
     onNoticeLeave() {
       this.noticeLeaveTimer = setTimeout(() => { this.noticeVisible = false }, 150)
     },
-    // 加载顶部公告列表
-    loadNoticeTop() {
-      this.noticeLoading = true
-      listNoticeTop().then(res => {
-        this.noticeList = res.data || []
-        this.unreadCount = res.unreadCount !== undefined ? res.unreadCount : this.noticeList.filter(n => !n.isRead).length
-      }).finally(() => {
-        this.noticeLoading = false
-      })
+
+    // ========== 系统消息 ==========
+    loadAuditTop() {
+      this.auditLoading = true
+      listAuditMessageTop().then(res => {
+        this.auditList = res.data || []
+        this.auditUnread = res.unreadCount || 0
+        this.auditTotal = res.total || 0
+        this.auditHasMore = !!res.hasMore
+      }).finally(() => { this.auditLoading = false })
     },
-    // 预览公告详情
-    previewNotice(item) {
-      if (!item.isRead) {
-        markNoticeRead(item.noticeId).catch(() => {})
-        item.isRead = true
-        const idx = this.noticeList.indexOf(item)
-        if (idx !== -1) this.$set(this.noticeList, idx, { ...item, isRead: true })
-        this.unreadCount = Math.max(0, this.unreadCount - 1)
+    onClickAuditItem(it) {
+      if (it.isRead !== '1') {
+        markAuditMessageRead(it.messageId).catch(() => {})
+        this.$set(it, 'isRead', '1')
+        this.auditUnread = Math.max(0, this.auditUnread - 1)
       }
-      this.$refs.noticeViewRef.open(item.noticeId)
+      // 路由到对应审核页
+      const route = it.auditType === '1' ? '/inventory/inboundaudit' : '/inventory/outaudit'
+      if (this.$route.path !== route) {
+        this.$router.push(route).catch(() => {})
+      }
+      this.noticeVisible = false
+      this.auditAllOpen = false
     },
-    // 全部已读
-    markAllRead() {
-      const ids = this.noticeList.map(n => n.noticeId).join(',')
-      if (!ids) return
-      markNoticeReadAll(ids).catch(() => {})
-      this.noticeList = this.noticeList.map(n => ({ ...n, isRead: true }))
-      this.unreadCount = 0
+    openAuditAll() {
+      this.auditAllOpen = true
+      this.auditAllLoading = true
+      listAuditMessageAll().then(res => {
+        this.auditAllList = res.data || []
+      }).finally(() => { this.auditAllLoading = false })
     }
   }
 }
@@ -135,22 +168,17 @@ export default {
   font-weight: 600;
   color: #333;
 }
-.notice-popover .notice-mark-all {
-  font-size: 12px;
-  color: #409EFF;
-  font-weight: normal;
-  cursor: pointer;
-}
-.notice-popover .notice-mark-all:hover { color: #2b7cc1; }
+
 .notice-popover .notice-loading,
 .notice-popover .notice-empty {
-  padding: 24px;
+  padding: 32px 24px;
   text-align: center;
   color: #bbb;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
 }
-.notice-popover .notice-item {
+
+.notice-popover .audit-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -158,24 +186,81 @@ export default {
   border-bottom: 1px solid #f5f5f5;
   cursor: pointer;
   transition: background 0.15s;
-}
-.notice-popover .notice-item:last-child { border-bottom: none; }
-.notice-popover .notice-item:hover { background: #f7f9fb; }
-.notice-popover .notice-item.is-read .notice-tag,
-.notice-popover .notice-item.is-read .notice-item-title,
-.notice-popover .notice-item.is-read .notice-item-date { opacity: 0.45; filter: grayscale(1); color: #999; }
-.notice-popover .notice-tag { flex-shrink: 0; }
-.notice-popover .notice-item-title {
-  flex: 1;
   font-size: 12px;
-  color: #333;
+}
+.notice-popover .audit-item:last-child { border-bottom: none; }
+.notice-popover .audit-item:hover { background: #f7f9fb; }
+.notice-popover .audit-item.is-read { opacity: 0.55; }
+.notice-popover .audit-tag {
+  flex-shrink: 0;
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+}
+.notice-popover .audit-tag-1 { background: #67c23a; }
+.notice-popover .audit-tag-2 { background: #e6a23c; }
+.notice-popover .audit-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   overflow: hidden;
+}
+.notice-popover .audit-docno {
+  color: #333;
   white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
-.notice-popover .notice-item-date {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: #bbb;
+.notice-popover .audit-status { color: #f56c6c; flex-shrink: 0; }
+.notice-popover .audit-time { color: #bbb; flex-shrink: 0; font-size: 11px; margin-left: auto; }
+.notice-popover .expand-all {
+  padding: 10px 0;
+  text-align: center;
+  color: #409EFF;
+  font-size: 12px;
+  cursor: pointer;
+  border-top: 1px solid #f5f5f5;
 }
+.notice-popover .expand-all:hover { background: #f7f9fb; color: #2b7cc1; }
+</style>
+
+<style>
+.audit-all-dialog .el-dialog__body { padding: 0; }
+.audit-all-dialog .audit-all-list { max-height: 500px; overflow-y: auto; }
+.audit-all-dialog .audit-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #f5f5f5;
+  cursor: pointer;
+  font-size: 13px;
+}
+.audit-all-dialog .audit-item:hover { background: #f7f9fb; }
+.audit-all-dialog .audit-item.is-read { opacity: 0.55; }
+.audit-all-dialog .audit-tag {
+  flex-shrink: 0;
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+.audit-all-dialog .audit-tag-1 { background: #67c23a; }
+.audit-all-dialog .audit-tag-2 { background: #e6a23c; }
+.audit-all-dialog .audit-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+.audit-all-dialog .audit-docno { color: #333; }
+.audit-all-dialog .audit-status { color: #f56c6c; }
+.audit-all-dialog .audit-time { color: #bbb; margin-left: auto; font-size: 12px; }
 </style>

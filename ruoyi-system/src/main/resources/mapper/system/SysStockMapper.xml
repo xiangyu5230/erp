@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysStockMapper">
+
+    <resultMap id="StockDistributionResult" type="com.ruoyi.system.domain.SysStockDistribution">
+        <id     property="productId"    column="product_id"    />
+        <result property="productNo"    column="product_no"    />
+        <result property="productName"  column="product_name"  />
+        <result property="categoryId"   column="category_id"   />
+        <result property="categoryName" column="category_name" />
+        <result property="brandId"      column="brand_id"      />
+        <result property="brandName"    column="brand_name"    />
+        <result property="unitId"       column="unit_id"       />
+        <result property="unitName"     column="unit_name"     />
+        <result property="imageUrl"     column="image_url"     />
+        <result property="actualQty"    column="actual_qty"    />
+    </resultMap>
+
+    <resultMap id="WarehouseDetailResult" type="com.ruoyi.system.domain.SysStockWarehouseDetail">
+        <id     property="warehouseId"   column="warehouse_id"   />
+        <result property="warehouseNo"   column="warehouse_no"   />
+        <result property="warehouseName" column="warehouse_name" />
+        <result property="actualQty"     column="actual_qty"     />
+        <result property="availableQty"  column="available_qty"  />
+    </resultMap>
+
+    <!--
+        实际库存流水并集：按"审核通过"(status='2')的单据聚合，+入库 / -出库。
+        覆盖：采购入库(+) / 采购退货(-) / 销售出库(-) / 销售退货(+) / 调拨(调出仓库- 调入仓库+)。
+        注：调拨的 status='2' 代表"已调拨"（等同于审核通过）。
+    -->
+    <sql id="actualQtyUnionAll">
+        -- 采购入库（+）
+        SELECT ii.product_id AS product_id, i.warehouse_id AS warehouse_id, ii.qty AS delta
+          FROM sys_purchase_in_item ii
+          JOIN sys_purchase_in i ON i.in_id = ii.in_id
+         WHERE i.status = '2'
+        UNION ALL
+        -- 采购退货（-）
+        SELECT ri.product_id AS product_id, r.warehouse_id AS warehouse_id, -ri.return_qty AS delta
+          FROM sys_purchase_return_item ri
+          JOIN sys_purchase_return r ON r.return_id = ri.return_id
+         WHERE r.status = '2'
+        UNION ALL
+        -- 销售出库（-）
+        SELECT soi.product_id AS product_id, so.warehouse_id AS warehouse_id, -soi.qty AS delta
+          FROM sys_sale_out_item soi
+          JOIN sys_sale_out so ON so.out_id = soi.out_id
+         WHERE so.status = '2'
+        UNION ALL
+        -- 销售退货（+）
+        SELECT sri.product_id AS product_id, sr.warehouse_id AS warehouse_id, sri.return_qty AS delta
+          FROM sys_sale_return_item sri
+          JOIN sys_sale_return sr ON sr.return_id = sri.return_id
+         WHERE sr.status = '2'
+        UNION ALL
+        -- 调拨出库（-）：扣减调出仓库
+        SELECT ti.product_id AS product_id, t.out_warehouse_id AS warehouse_id, -ti.out_qty AS delta
+          FROM sys_stock_transfer_item ti
+          JOIN sys_stock_transfer t ON t.transfer_id = ti.transfer_id
+         WHERE t.status = '2'
+        UNION ALL
+        -- 调拨入库（+）：增加调入仓库
+        SELECT ti.product_id AS product_id, t.in_warehouse_id AS warehouse_id, ti.in_qty AS delta
+          FROM sys_stock_transfer_item ti
+          JOIN sys_stock_transfer t ON t.transfer_id = ti.transfer_id
+         WHERE t.status = '2'
+    </sql>
+
+    <!--
+        可用库存扣减项：未审核通过但占用实际库存的单据明细。
+        覆盖：采购退货 / 销售出库 / 调拨出库（占用调出仓库）。
+        注：status='3'（审核拒绝/无法调拨）仍计入占用，待用户明确作废后才释放。
+    -->
+    <sql id="pendingOutQtyUnionAll">
+        -- 采购退货（0待提交 / 1待审核 / 3审核拒绝）
+        SELECT ri.product_id AS product_id, r.warehouse_id AS warehouse_id, ri.return_qty AS qty
+          FROM sys_purchase_return_item ri
+          JOIN sys_purchase_return r ON r.return_id = ri.return_id
+         WHERE r.status IN ('0','1','3')
+        UNION ALL
+        -- 销售出库（0待提交 / 1待审核 / 3审核拒绝）
+        SELECT soi.product_id AS product_id, so.warehouse_id AS warehouse_id, soi.qty AS qty
+          FROM sys_sale_out_item soi
+          JOIN sys_sale_out so ON so.out_id = soi.out_id
+         WHERE so.status IN ('0','1','3')
+        UNION ALL
+        -- 调拨出库（0未调拨 / 1待调拨 / 3无法调拨）：占用调出仓库
+        SELECT ti.product_id AS product_id, t.out_warehouse_id AS warehouse_id, ti.out_qty AS qty
+          FROM sys_stock_transfer_item ti
+          JOIN sys_stock_transfer t ON t.transfer_id = ti.transfer_id
+         WHERE t.status IN ('0','1','3')
+    </sql>
+
+    <!-- 商品维度：所有仓库实际库存合计 > 0 的商品列表 -->
+    <select id="selectStockProductList" parameterType="com.ruoyi.system.domain.SysStockDistribution" resultMap="StockDistributionResult">
+        SELECT p.product_id,
+               p.product_no,
+               p.product_name,
+               p.category_id,
+               c.category_name,
+               p.brand_id,
+               b.brand_name,
+               p.unit_id,
+               u.unit_name,
+               p.image_url,
+               agg.actual_qty
+          FROM (
+              SELECT product_id, SUM(delta) AS actual_qty
+                FROM (
+                    <include refid="actualQtyUnionAll" />
+                ) t
+               GROUP BY product_id
+               HAVING SUM(delta) > 0
+          ) agg
+          JOIN sys_product  p ON p.product_id  = agg.product_id
+          LEFT JOIN sys_category c ON c.category_id = p.category_id
+          LEFT JOIN sys_brand    b ON b.brand_id    = p.brand_id
+          LEFT JOIN sys_unit     u ON u.unit_id     = p.unit_id
+        <where>
+            <if test="productNameOrNo != null and productNameOrNo != ''">
+                AND (p.product_no   LIKE CONCAT('%', #{productNameOrNo}, '%')
+                  OR p.product_name LIKE CONCAT('%', #{productNameOrNo}, '%'))
+            </if>
+            <if test="categoryId != null">AND p.category_id = #{categoryId}</if>
+            <if test="brandId != null">AND p.brand_id    = #{brandId}</if>
+        </where>
+        ORDER BY RIGHT(p.product_no, 3) ASC, p.product_id ASC
+    </select>
+
+    <!-- 仓库维度：某商品在各仓库的 实际库存 / 可用库存 明细（仅返回实际库存 > 0 的仓库） -->
+    <select id="selectWarehouseStockByProduct" resultMap="WarehouseDetailResult">
+        SELECT w.warehouse_id,
+               w.warehouse_no,
+               w.warehouse_name,
+               ap.actual_qty AS actual_qty,
+               CASE WHEN ap.actual_qty - COALESCE(po.pending_qty, 0) &lt; 0 THEN 0
+                    ELSE ap.actual_qty - COALESCE(po.pending_qty, 0)
+               END AS available_qty
+          FROM sys_warehouse w
+          JOIN (
+              SELECT warehouse_id, SUM(delta) AS actual_qty
+                FROM (<include refid="actualQtyUnionAll" />) t
+               WHERE product_id = #{productId}
+               GROUP BY warehouse_id
+               HAVING SUM(delta) > 0
+          ) ap ON ap.warehouse_id = w.warehouse_id
+          LEFT JOIN (
+              SELECT warehouse_id, SUM(qty) AS pending_qty
+                FROM (<include refid="pendingOutQtyUnionAll" />) o
+               WHERE product_id = #{productId}
+               GROUP BY warehouse_id
+          ) po ON po.warehouse_id = w.warehouse_id
+         ORDER BY w.warehouse_no ASC
+    </select>
+
+    <!-- 列表中存在数据所对应的全部商品分类（去重，含所有状态） -->
+    <select id="selectDistinctCategoriesInStock" resultType="java.util.Map">
+        SELECT DISTINCT c.category_id AS categoryId, c.category_name AS categoryName
+          FROM sys_category c
+          JOIN sys_product p ON p.category_id = c.category_id
+          JOIN (
+              SELECT product_id
+                FROM (<include refid="actualQtyUnionAll" />) t
+               GROUP BY product_id
+               HAVING SUM(delta) > 0
+          ) agg ON agg.product_id = p.product_id
+         ORDER BY c.category_id ASC
+    </select>
+
+    <!-- 列表中存在数据所对应的全部商品品牌（去重，含所有状态） -->
+    <select id="selectDistinctBrandsInStock" resultType="java.util.Map">
+        SELECT DISTINCT b.brand_id AS brandId, b.brand_name AS brandName
+          FROM sys_brand b
+          JOIN sys_product p ON p.brand_id = b.brand_id
+          JOIN (
+              SELECT product_id
+                FROM (<include refid="actualQtyUnionAll" />) t
+               GROUP BY product_id
+               HAVING SUM(delta) > 0
+          ) agg ON agg.product_id = p.product_id
+         ORDER BY b.brand_id ASC
+    </select>
+
+</mapper>
